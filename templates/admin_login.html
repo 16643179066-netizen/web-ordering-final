@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card" style="max-width:520px;margin:0 auto;">
+  <div class="h2">后台登录</div>
+  <div class="muted">默认口令：admin123（可用环境变量 ADMIN_PASS 修改）</div>
+  <div class="line"></div>
+
+  <form method="post" action="{{ url_for('admin_login_post') }}">
+    <div class="label">后台口令</div>
+    <input class="input" name="password" type="password" placeholder="请输入口令">
+    <div style="height:12px;"></div>
+    <button class="btn primary" type="submit">登录</button>
+  </form>
+</div>
+
+{% endblock %}

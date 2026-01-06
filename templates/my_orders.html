@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="h2">我的订单</div>
+      <div class="muted">此页用于演示：同一浏览器可查看自己下过的订单</div>
+    </div>
+    <button class="btn ghost" onclick="location.reload()">刷新</button>
+  </div>
+</div>
+
+{% if orders|length == 0 %}
+  <div class="card"><div class="muted">暂无订单。去前台下单后再回来。</div></div>
+{% endif %}
+
+{% for o in orders %}
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="h3">订单号：{{ o["order_no"] }}</div>
+        <div class="muted">桌号/取餐号：{{ o["table_no"] }} · 时间：{{ o["created_at"] }}</div>
+        <div class="muted">状态：<b>{{ o["status"] }}</b></div>
+      </div>
+      <div class="sum">合计：{{ money(o["total"]) }}</div>
+    </div>
+    <div class="line"></div>
+    <a class="btn primary" href="{{ url_for('receipt', order_no=o['order_no']) }}">打开小票</a>
+  </div>
+{% endfor %}
+
+{% endblock %}

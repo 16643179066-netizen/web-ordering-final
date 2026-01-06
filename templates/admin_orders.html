@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="h2">后台 · 订单</div>
+      <div class="muted">自动刷新：3 秒（适合作为“出餐屏/小票屏”）</div>
+    </div>
+    <div class="row">
+      <a class="btn ghost" href="{{ url_for('admin_export_orders_csv') }}">导出CSV</a>
+      <a class="btn danger" href="{{ url_for('admin_clear') }}" onclick="return confirm('确定清空所有订单吗？')">清空订单</a>
+    </div>
+  </div>
+
+  <div class="line"></div>
+
+  <form class="row" method="get" action="{{ url_for('admin_orders') }}">
+    <select class="input" name="status" style="max-width:200px;">
+      <option value="" {% if not status %}selected{% endif %}>全部状态</option>
+      <option value="NEW" {% if status=="NEW" %}selected{% endif %}>NEW 新单</option>
+      <option value="COOKING" {% if status=="COOKING" %}selected{% endif %}>COOKING 制作中</option>
+      <option value="DONE" {% if status=="DONE" %}selected{% endif %}>DONE 已完成</option>
+      <option value="CANCELED" {% if status=="CANCELED" %}selected{% endif %}>CANCELED 已取消</option>
+    </select>
+    <input class="input" name="q" value="{{ q }}" placeholder="搜索 订单号/桌号" style="max-width:280px;">
+    <button class="btn ghost" type="submit">筛选</button>
+    <button class="btn ghost" type="button" onclick="location.href='{{ url_for('admin_orders') }}'">重置</button>
+  </form>
+</div>
+
+<script>
+  const REFRESH_MS = 3000;
+  const SCROLL_KEY = "admin_scroll_top";
+
+  function buildUrlFromControls(){
+    const url = new URL(window.location.href);
+
+    const statusEl = document.querySelector('select[name="status"]');
+    const qEl = document.querySelector('input[name="q"]');
+
+    const status = statusEl ? statusEl.value.trim() : "";
+    const q = qEl ? qEl.value.trim() : "";
+
+    if(status) url.searchParams.set("status", status);
+    else url.searchParams.delete("status");
+
+    if(q) url.searchParams.set("q", q);
+    else url.searchParams.delete("q");
+
+    return url.toString();
+  }
+
+  // 1️⃣ 选择状态时立即刷新（并记住滚动位置）
+  const statusEl = document.querySelector('select[name="status"]');
+  if(statusEl){
+    statusEl.addEventListener("change", () => {
+      localStorage.setItem(SCROLL_KEY, window.scrollY.toString());
+      window.location.href = buildUrlFromControls();
+    });
+  }
+
+  // 2️⃣ 定时刷新（记住滚动位置）
+  setTimeout(() => {
+    localStorage.setItem(SCROLL_KEY, window.scrollY.toString());
+    window.location.href = buildUrlFromControls();
+  }, REFRESH_MS);
+
+  // 3️⃣ 页面加载完成后，恢复滚动位置
+  window.addEventListener("load", () => {
+    const y = localStorage.getItem(SCROLL_KEY);
+    if(y !== null){
+      window.scrollTo(0, parseInt(y, 10));
+    }
+  });
+</script>
+
+
+
+{% if orders|length == 0 %}
+  <div class="card"><div class="muted">暂无订单。</div></div>
+{% endif %}
+
+{% for o in orders %}
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="h3">订单号：{{ o["order_no"] }}</div>
+        <div class="muted">桌号/取餐号：{{ o["table_no"] }} · 时间：{{ o["created_at"] }}</div>
+        <div class="muted">状态：<b>{{ o["status"] }}</b></div>
+      </div>
+      <div class="sum">合计：{{ money(o["total"]) }}</div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="row">
+      <a class="btn primary" href="{{ url_for('admin_order_detail', order_no=o['order_no']) }}">打开小票</a>
+
+      <form method="post" action="{{ url_for('admin_update_status', order_no=o['order_no'], status=status, q=q) }}" class="row">
+        <select class="input" name="status" style="max-width:200px;">
+          <option value="NEW" {% if o["status"]=="NEW" %}selected{% endif %}>NEW 新单</option>
+          <option value="COOKING" {% if o["status"]=="COOKING" %}selected{% endif %}>COOKING 制作中</option>
+          <option value="DONE" {% if o["status"]=="DONE" %}selected{% endif %}>DONE 已完成</option>
+          <option value="CANCELED" {% if o["status"]=="CANCELED" %}selected{% endif %}>CANCELED 已取消</option>
+        </select>
+        <button class="btn ghost" type="submit">更新状态</button>
+      </form>
+    </div>
+  </div>
+{% endfor %}
+
+{% endblock %}

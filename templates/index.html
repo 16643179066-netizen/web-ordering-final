@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="grid2">
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="h2">菜单</div>
+        <div class="muted">分类、搜索、加入购物车</div>
+      </div>
+      <div class="row">
+        <select id="category" class="input">
+          <option value="">全部</option>
+          {% for c in categories %}
+            <option value="{{c}}">{{c}}</option>
+          {% endfor %}
+        </select>
+        <input id="q" class="input" placeholder="搜索菜名/描述">
+        <button class="btn ghost" onclick="reloadMenu()">刷新</button>
+      </div>
+    </div>
+
+    <div id="menu" class="menu-grid"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="h2">购物车</div>
+        <div class="muted">数量增减 · 生成小票</div>
+      </div>
+      <button class="btn danger" onclick="clearCart()">清空</button>
+    </div>
+
+    <div id="cart" class="cart"></div>
+
+    <div class="line"></div>
+
+    <div class="row">
+      <div class="sum">合计：<span id="total">¥0.00</span></div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="row">
+      <div class="col">
+        <div class="label">桌号/取餐号</div>
+        <input id="table_no" class="input" value="1">
+      </div>
+      <div class="col">
+        <div class="label">备注</div>
+        <input id="note" class="input" placeholder="例如：不要辣/少盐">
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px;">
+      <button class="btn primary" onclick="checkout()">下单生成小票</button>
+      <a class="btn ghost" href="{{ url_for('my_orders') }}">去“我的订单”查看</a>
+    </div>
+
+    <div id="msg" class="ok" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<script>
+let dishes = [];
+let cart = {}; // dish_id -> qty
+
+function money(x){ return "¥" + x.toFixed(2); }
+
+async function reloadMenu(){
+  const cat = document.getElementById("category").value;
+  const q = document.getElementById("q").value.trim();
+  const url = new URL(location.origin + "/api/dishes");
+  if(cat) url.searchParams.set("category", cat);
+  if(q) url.searchParams.set("q", q);
+  dishes = await (await fetch(url)).json();
+  renderMenu();
+  renderCart();
+}
+
+function renderMenu(){
+  const el = document.getElementById("menu");
+  el.innerHTML = "";
+  for(const d of dishes){
+    const div = document.createElement("div");
+    div.className = "menu-item";
+    div.innerHTML = `
+      <div class="mi-title">${escapeHtml(d.name)}</div>
+      <div class="mi-sub">${escapeHtml(d.category)} · ${money(Number(d.price))}</div>
+      <div class="mi-desc">${escapeHtml(d.description || "")}</div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn primary" onclick="add(${d.id})">加入</button>
+        <button class="btn ghost" onclick="addMany(${d.id}, 2)">+2</button>
+      </div>
+    `;
+    el.appendChild(div);
+  }
+}
+
+function add(id){ cart[id] = (cart[id]||0) + 1; renderCart(); }
+function addMany(id, n){ cart[id] = (cart[id]||0) + n; renderCart(); }
+function sub(id){ cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; renderCart(); }
+function delItem(id){ delete cart[id]; renderCart(); }
+function clearCart(){ cart = {}; renderCart(); document.getElementById("msg").textContent=""; }
+
+function renderCart(){
+  const el = document.getElementById("cart");
+  el.innerHTML = "";
+  const ids = Object.keys(cart);
+  let total = 0;
+  if(ids.length === 0){
+    el.innerHTML = `<div class="muted">购物车为空</div>`;
+  } else {
+    for(const sid of ids){
+      const id = Number(sid);
+      const d = dishes.find(x=>Number(x.id)===id) || null;
+      // 如果搜索过滤导致找不到菜品，再从后端拉一次（简化：直接显示 id）
+      const name = d ? d.name : ("菜品#" + id);
+      const price = d ? Number(d.price) : 0;
+      const qty = cart[id];
+      const sum = price * qty;
+      total += sum;
+
+      const row = document.createElement("div");
+      row.className = "cart-row";
+      row.innerHTML = `
+        <div class="cart-name">${escapeHtml(name)}</div>
+        <div class="cart-actions">
+          <button class="btn ghost" onclick="sub(${id})">-</button>
+          <div class="qty">${qty}</div>
+          <button class="btn ghost" onclick="add(${id})">+</button>
+          <button class="btn danger" onclick="delItem(${id})">移除</button>
+        </div>
+      `;
+      el.appendChild(row);
+    }
+  }
+  document.getElementById("total").textContent = money(total);
+}
+
+async function checkout(){
+  const table_no = document.getElementById("table_no").value.trim();
+  if(!table_no){ alert("请填写桌号/取餐号"); return; }
+  const note = document.getElementById("note").value.trim();
+  const items = Object.keys(cart).map(sid => ({dish_id:Number(sid), qty: cart[Number(sid)]}));
+  if(items.length === 0){ alert("购物车为空"); return; }
+
+  const res = await fetch("/api/order", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({table_no, note, items})
+  });
+  const data = await res.json();
+  if(!data.ok){
+    alert(data.error || "下单失败");
+    return;
+  }
+  document.getElementById("msg").innerHTML =
+    `下单成功！订单号：<b>${data.order_no}</b>，合计：<b>${money(Number(data.total))}</b>。
+     <a href="${data.receipt_url}" class="link">打开小票</a>`;
+  clearCart();
+}
+
+function escapeHtml(s){
+  return (s ?? "").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+reloadMenu();
+</script>
+
+{% endblock %}

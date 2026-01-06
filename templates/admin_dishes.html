@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="h2">后台 · 菜品管理</div>
+      <div class="muted">新增/上架/下架/改价/删除</div>
+    </div>
+  </div>
+
+  <div class="line"></div>
+
+  <div class="h3">新增菜品</div>
+  <form class="grid3" method="post" action="{{ url_for('admin_add_dish') }}">
+    <input class="input" name="name" placeholder="名称">
+    <input class="input" name="category" placeholder="分类（如：热菜/主食/饮品）">
+    <input class="input" name="price" placeholder="价格（如：18）">
+    <input class="input" name="description" placeholder="描述（可选）">
+    <select class="input" name="is_active">
+      <option value="1" selected>上架</option>
+      <option value="0">下架</option>
+    </select>
+    <button class="btn primary" type="submit">新增</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="h3">菜品列表</div>
+  <div class="line"></div>
+
+  {% for d in dishes %}
+    <div class="dish-row">
+      <form class="grid4" method="post" action="{{ url_for('admin_update_dish', dish_id=d['id']) }}">
+        <input class="input" name="name" value="{{ d['name'] }}">
+        <input class="input" name="category" value="{{ d['category'] }}">
+        <input class="input" name="price" value="{{ d['price'] }}">
+        <input class="input" name="description" value="{{ d['description'] }}">
+        <select class="input" name="is_active">
+          <option value="1" {% if d["is_active"]==1 %}selected{% endif %}>上架</option>
+          <option value="0" {% if d["is_active"]==0 %}selected{% endif %}>下架</option>
+        </select>
+        <button class="btn ghost" type="submit">保存</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin_delete_dish', dish_id=d['id']) }}"
+            onsubmit="return confirm('确定删除：{{ d['name'] }}？');">
+        <button class="btn danger" type="submit">删除</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

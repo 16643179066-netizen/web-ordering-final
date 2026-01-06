@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="h2">订单小票</div>
+      <div class="muted">订单号：{{ order["order_no"] }}</div>
+      <div class="muted">桌号/取餐号：{{ order["table_no"] }} · 时间：{{ order["created_at"] }}</div>
+      {% if order["note"] %}<div class="muted">备注：{{ order["note"] }}</div>{% endif %}
+      <div class="muted">状态：<b>{{ order["status"] }}</b></div>
+    </div>
+    <div class="sum">合计：{{ money(order["total"]) }}</div>
+  </div>
+
+  <div class="line"></div>
+
+  <table class="table">
+    <thead>
+      <tr><th>菜品</th><th>数量</th><th>单价</th><th>小计</th></tr>
+    </thead>
+    <tbody>
+      {% for it in items %}
+      <tr>
+        <td>{{ it["dish_name"] }}</td>
+        <td>{{ it["qty"] }}</td>
+        <td>{{ money(it["unit_price"]) }}</td>
+        <td>{{ money(it["line_sum"]) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="line"></div>
+  <div class="muted">提示：顾客端可截图保存；商家端可在后台改状态、导出订单。</div>
+</div>
+
+{% endblock %}

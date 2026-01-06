@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-title">点菜系统</div>
+        <div class="brand-sub">Web Final · SQLite 持久化</div>
+      </div>
+      <div class="top-actions">
+        <a class="btn ghost" href="{{ url_for('index') }}">前台点餐</a>
+        <a class="btn ghost" href="{{ url_for('my_orders') }}">我的订单</a>
+        {% if session.get("is_admin") %}
+          <a class="btn ghost" href="{{ url_for('admin_orders') }}">后台订单</a>
+          <a class="btn ghost" href="{{ url_for('admin_dishes') }}">菜品管理</a>
+          <a class="btn danger" href="{{ url_for('admin_logout') }}">退出后台</a>
+        {% else %}
+          <a class="btn ghost" href="{{ url_for('admin_login') }}">后台登录</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+        <div class="card">
+          {% for cat, msg in messages %}
+            <div class="flash {{cat}}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+    <div class="footer">© {{ title }}</div>
+  </div>
+</body>
+</html>
