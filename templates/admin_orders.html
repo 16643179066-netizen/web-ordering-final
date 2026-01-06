@@ -86,7 +86,8 @@
     <div class="row">
       <div>
         <div class="h3">订单号：{{ o["order_no"] }}</div>
-        <div class="muted">桌号/取餐号：{{ o["table_no"] }} · 时间：{{ o["created_at"] }}</div>
+        <div class="muted">桌号/取餐号：{{ o["table_no"] }} · 时间：{{ o["created_at"] | fmt_dt }}
+</div>
         <div class="muted">状态：<b>{{ o["status"] }}</b></div>
       </div>
       <div class="sum">合计：{{ money(o["total"]) }}</div>

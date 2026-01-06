@@ -5,7 +5,7 @@ import sqlite3
 import time
 import random
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from flask import (
     Flask, g, request, jsonify, render_template, redirect, url_for,
     session, send_file, Response, flash
@@ -22,14 +22,39 @@ ADMIN_PASS = os.environ.get("ADMIN_PASS", "admin123")
 SECRET_KEY = os.environ.get("SECRET_KEY", "change-me-please")  # 可自行改
 
 app = Flask(__name__)
+
+@app.template_filter("fmt_dt")
+def fmt_dt(value):
+    if not value:
+        return ""
+
+    try:
+        dt = datetime.fromisoformat(value)
+    except Exception:
+        return str(value)
+
+    # 如果没有时区信息，一律当作 UTC
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+
+    # 手动转成北京时间（UTC + 8）
+    bj_tz = timezone(timedelta(hours=8))
+    dt = dt.astimezone(bj_tz)
+
+    return dt.strftime("%Y-%m-%d %H:%M:%S")
+
+
 app.secret_key = SECRET_KEY
 
 
 # -----------------------------
 # Utils
 # -----------------------------
+from datetime import datetime, timezone
+
 def now_str():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
 
 
 def make_order_no():
